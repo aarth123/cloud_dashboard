@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Ecosystem Visualization Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://unpkg.com/vis-network/styles/vis-network.min.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Top Navigation Bar -->
+        <header class="top-nav">
+            <div class="logo">
+                <i class="fas fa-cloud"></i>
+                <span>Cloud Ecosystem Visualization Dashboard</span>
+            </div>
+            <div class="user-profile">
+                <span class="username">Admin</span>
+                <div class="avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-content">
+            <!-- Left Sidebar -->
+            <aside class="sidebar">
+                <div class="filter-section">
+                    <h3>Filters</h3>
+                    <div class="filter-group">
+                        <label for="cloud-provider">Cloud Provider</label>
+                        <select id="cloud-provider" onchange="filterByProvider()">
+                            <option value="all">All Providers</option>
+                            <option value="aws">AWS</option>
+                            <option value="azure">Azure</option>
+                            <option value="gcp">GCP</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="resource-type">Resource Type</label>
+                        <select id="resource-type" onchange="filterByResourceType()">
+                            <option value="all">All Resources</option>
+                            <option value="compute">Compute</option>
+                            <option value="storage">Storage</option>
+                            <option value="network">Network</option>
+                            <option value="database">Database</option>
+                        </select>
+                    </div>
+                    
+                    <div class="search-box">
+                        <input type="text" id="resource-search" placeholder="Search resources...">
+                        <button onclick="searchResources()"><i class="fas fa-search"></i></button>
+                    </div>
+                    
+                    <div class="toggle-group">
+                        <label class="toggle">
+                            <input type="checkbox" id="toggle-labels" onchange="toggleLabels()" checked>
+                            <span class="toggle-slider"></span>
+                            <span>Show Labels</span>
+                        </label>
+                        
+                        <label class="toggle">
+                            <input type="checkbox" id="toggle-connections" onchange="toggleConnections()" checked>
+                            <span class="toggle-slider"></span>
+                            <span>Show Connections</span>
+                        </label>
+                        
+                        <label class="toggle">
+                            <input type="checkbox" id="auto-refresh" checked>
+                            <span class="toggle-slider"></span>
+                            <span>Auto-Refresh</span>
+                        </label>
+                    </div>
+                    
+                    <div class="status-indicator">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Last updated: <span id="last-updated">Just now</span></span>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="main-content">
+                <h2>Cloud Topology Visualization</h2>
+                <div id="network-graph">
+                    <div class="graph-placeholder">
+                        <i class="fas fa-project-diagram"></i>
+                        <p>Drag nodes to move, scroll to zoom, click to see details</p>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Sidebar -->
+            <aside class="metrics-panel">
+                <h3>Metrics <span class="last-updated">Last updated: <span id="last-updated-time">Just now</span></span></h3>
+                <div class="metrics-grid">
+                    <!-- Total Resources Card -->
+                    <div class="metric-card" id="total-resources">
+                        <div class="metric-header">
+                            <div class="metric-title">Total Resources</div>
+                            <div class="metric-icon"><i class="fas fa-cubes"></i></div>
+                        </div>
+                        <div class="metric-value">127 <span class="trend up">↑ 5 new this week</span></div>
+                        <div class="metric-chart" id="resource-trend"></div>
+                    </div>
+
+                    <!-- Active Regions Card -->
+                    <div class="metric-card" id="active-regions">
+                        <div class="metric-header">
+                            <div class="metric-title">Active Regions</div>
+                            <div class="metric-icon"><i class="fas fa-globe-americas"></i></div>
+                        </div>
+                        <div class="metric-value">6 Regions</div>
+                        <div class="metric-detail">2 AWS, 2 Azure, 2 GCP</div>
+                        <div class="metric-chart" id="regions-chart"></div>
+                    </div>
+
+                    <!-- CPU Utilization Card -->
+                    <div class="metric-card" id="cpu-utilization">
+                        <div class="metric-header">
+                            <div class="metric-title">CPU Utilization</div>
+                            <div class="metric-icon"><i class="fas fa-microchip"></i></div>
+                        </div>
+                        <div class="metric-value">68% <span class="status-indicator status-ok">Normal</span></div>
+                        <div class="metric-chart" id="cpu-chart"></div>
+                    </div>
+
+                    <!-- Memory Usage Card -->
+                    <div class="metric-card" id="memory-usage">
+                        <div class="metric-header">
+                            <div class="metric-title">Memory Usage</div>
+                            <div class="metric-icon"><i class="fas fa-memory"></i></div>
+                        </div>
+                        <div class="metric-value">82 GB <span class="metric-detail">/ 128 GB (64%)</span></div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 64%; background-color: #4CAF50;"></div>
+                        </div>
+                        <div class="metric-chart" id="memory-chart"></div>
+                    </div>
+
+                    <!-- Network Traffic Card -->
+                    <div class="metric-card" id="network-traffic">
+                        <div class="metric-header">
+                            <div class="metric-title">Network Traffic</div>
+                            <div class="metric-icon"><i class="fas fa-network-wired"></i></div>
+                        </div>
+                        <div class="metric-value">245 GB</div>
+                        <div class="metric-detail">Last 24 hours</div>
+                        <div class="metric-chart" id="network-chart"></div>
+                    </div>
+
+                    <!-- Storage Usage Card -->
+                    <div class="metric-card" id="storage-usage">
+                        <div class="metric-header">
+                            <div class="metric-title">Storage Usage</div>
+                            <div class="metric-icon"><i class="fas fa-database"></i></div>
+                        </div>
+                        <div class="metric-value">4.2 TB <span class="metric-detail">/ 10 TB (42%)</span></div>
+                        <div class="storage-breakdown">
+                            <div class="storage-provider aws">AWS: 2.1 TB</div>
+                            <div class="storage-provider azure">Azure: 1.3 TB</div>
+                            <div class="storage-provider gcp">GCP: 0.8 TB</div>
+                        </div>
+                        <div class="metric-chart" id="storage-chart"></div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Bottom Panel -->
+        <div class="bottom-panel">
+            <div class="panel-tabs">
+                <button class="tab-button active" data-tab="resource-details">
+                    <i class="fas fa-info-circle"></i> Resource Details
+                </button>
+                <button class="tab-button" data-tab="activity-log">
+                    <i class="fas fa-history"></i> Activity Log
+                    <span class="badge">3</span>
+                </button>
+                <div class="tab-actions">
+                    <button class="action-btn" title="Refresh">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="action-btn" title="Export">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="action-btn" title="Settings">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="tab-content">
+                <!-- Resource Details Tab -->
+                <div id="resource-details" class="tab-pane active">
+                    <div class="resource-details-container">
+                        <div class="resource-header">
+                            <div class="resource-icon">
+                                <i class="fas fa-server"></i>
+                            </div>
+                            <div class="resource-info">
+                                <h3 class="resource-name">EC2 Instance</h3>
+                                <div class="resource-id">i-0123456789abcdef0</div>
+                                <div class="resource-status status-running">
+                                    <span class="status-dot"></span> Running
+                                </div>
+                            </div>
+                            <div class="resource-actions">
+                                <button class="btn btn-sm btn-primary">
+                                    <i class="fas fa-play"></i> Start
+                                </button>
+                                <button class="btn btn-sm btn-warning">
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                                <button class="btn btn-sm btn-danger">
+                                    <i class="fas fa-trash"></i> Terminate
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="resource-tabs">
+                            <button class="resource-tab active" data-tab="overview">Overview</button>
+                            <button class="resource-tab" data-tab="monitoring">Monitoring</button>
+                            <button class="resource-tab" data-tab="networking">Networking</button>
+                            <button class="resource-tab" data-tab="security">Security</button>
+                            <button class="resource-tab" data-tab="tags">Tags</button>
+                        </div>
+                        
+                        <div class="resource-content">
+                            <div class="resource-section">
+                                <h4><i class="fas fa-info-circle"></i> Basic Information</h4>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <span class="info-label">Instance Type</span>
+                                        <span class="info-value">t3.xlarge</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">AMI ID</span>
+                                        <span class="info-value">ami-0123456789abcde</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Launch Time</span>
+                                        <span class="info-value">2023-11-02 08:30:15 UTC</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Platform</span>
+                                        <span class="info-value">Linux/UNIX</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="resource-section">
+                                <h4><i class="fas fa-chart-line"></i> Performance Metrics</h4>
+                                <div class="metrics-grid">
+                                    <div class="metric-item">
+                                        <div class="metric-label">CPU Utilization</div>
+                                        <div class="metric-value">42%</div>
+                                        <div class="progress">
+                                            <div class="progress-bar" style="width: 42%; background-color: #4CAF50;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="metric-item">
+                                        <div class="metric-label">Memory Usage</div>
+                                        <div class="metric-value">6.4 GB / 16 GB</div>
+                                        <div class="progress">
+                                            <div class="progress-bar" style="width: 40%; background-color: #2196F3;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="metric-item">
+                                        <div class="metric-label">Network In</div>
+                                        <div class="metric-value">245 KB/s</div>
+                                        <div class="progress">
+                                            <div class="progress-bar" style="width: 35%; background-color: #9C27B0;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="metric-item">
+                                        <div class="metric-label">Network Out</div>
+                                        <div class="metric-value">128 KB/s</div>
+                                        <div class="progress">
+                                            <div class="progress-bar" style="width: 25%; background-color: #FF9800;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="resource-section">
+                                <h4><i class="fas fa-network-wired"></i> Network Interfaces</h4>
+                                <div class="table-responsive">
+                                    <table class="info-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Interface</th>
+                                                <th>Private IP</th>
+                                                <th>Public IP</th>
+                                                <th>Subnet</th>
+                                                <th>Security Groups</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>eth0</td>
+                                                <td>10.0.1.15</td>
+                                                <td>54.210.167.204</td>
+                                                <td>subnet-123456</td>
+                                                <td>
+                                                    <span class="badge">web-servers</span>
+                                                    <span class="badge">ssh-access</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Activity Log Tab -->
+                <div id="activity-log" class="tab-pane">
+                    <div class="activity-filters">
+                        <div class="search-box">
+                            <input type="text" placeholder="Filter logs...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div class="filter-group">
+                            <label>Time Range:</label>
+                            <select>
+                                <option>Last hour</option>
+                                <option selected>Last 24 hours</option>
+                                <option>Last 7 days</option>
+                                <option>Custom range</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Severity:</label>
+                            <select>
+                                <option>All</option>
+                                <option>Info</option>
+                                <option>Warning</option>
+                                <option>Error</option>
+                                <option>Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="activity-timeline">
+                        <div class="timeline-date">Today, November 2, 2023</div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker success">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-time">13:20:42</span>
+                                    <span class="timeline-title">System check completed</span>
+                                    <span class="badge">Info</span>
+                                </div>
+                                <div class="timeline-description">
+                                    Routine system health check completed with no issues detected.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker info">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-time">13:15:30</span>
+                                    <span class="timeline-title">New resource created</span>
+                                    <span class="badge">Info</span>
+                                </div>
+                                <div class="timeline-description">
+                                    New EC2 instance launched: <strong>web-server-prod-01</strong> in <strong>us-east-1a</strong>
+                                </div>
+                                <div class="timeline-actions">
+                                    <button class="btn btn-sm btn-link">View Instance</button>
+                                    <button class="btn btn-sm btn-link">View CloudTrail</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-time">13:10:15</span>
+                                    <span class="timeline-title">Auto-scaling event</span>
+                                    <span class="badge warning">Warning</span>
+                                </div>
+                                <div class="timeline-description">
+                                    Auto-scaling group <strong>web-servers-asg</strong> launched 2 new instances due to increased load.
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                        CPU utilization reached 85% threshold
+                                    </div>
+                                </div>
+                                <div class="timeline-actions">
+                                    <button class="btn btn-sm btn-warning">View Auto Scaling Group</button>
+                                    <button class="btn btn-sm btn-link">View CloudWatch Alarms</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-date">Yesterday, November 1, 2023</div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker">
+                                <i class="fas fa-cog"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-time">22:45:10</span>
+                                    <span class="timeline-title">Configuration updated</span>
+                                    <span class="badge">Info</span>
+                                </div>
+                                <div class="timeline-description">
+                                    Security group <strong>web-servers-sg</strong> was modified. Inbound rule added: TCP port 443 from 0.0.0.0/0
+                                </div>
+                                <div class="timeline-actions">
+                                    <button class="btn btn-sm btn-link">View Security Group</button>
+                                    <button class="btn btn-sm btn-link">Compare Changes</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker error">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-time">18:30:22</span>
+                                    <span class="timeline-title">Instance terminated</span>
+                                    <span class="badge error">Error</span>
+                                </div>
+                                <div class="timeline-description">
+                                    Instance <strong>i-0987654321fedcba</strong> was terminated by user <strong>admin@example.com</strong>
+                                </div>
+                                <div class="alert alert-error">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    This was a production instance. Please verify this action was intentional.
+                                </div>
+                                <div class="timeline-actions">
+                                    <button class="btn btn-sm btn-danger">Review in CloudTrail</button>
+                                    <button class="btn btn-sm btn-link">Contact Admin</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
